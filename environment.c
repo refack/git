@@ -727,9 +727,9 @@ void repo_config_values_init(struct repo_config_values *cfg)
 	cfg->warn_on_object_refname_ambiguity = 1;
 }
 
-void reset_git_env(void)
+void reset_git_env(const LPCWSTR *env)
 {
-	build_libgit_environment(); // this resets all environment variables
+	build_libgit_environment(env); // this resets all environment variables
 	FREE_AND_NULL(comment_line_str_to_free);
 	auto_comment_line_char = 0;
 	is_bare_repository_cfg = -1;
