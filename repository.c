@@ -430,6 +430,25 @@ void repo_clear(struct repository *repo)
 	strmap_clear(&repo->worktree_ref_stores, 1);
 
 	repo_clear_path_cache(&repo->cached_paths);
+
+	/*
+	 * repo_clear() is the inverse of setting the repository up, so it has to
+	 * undo these two flags as well. Both of them guard state that the code
+	 * above has just freed:
+	 *
+	 *  - ->initialized makes initialize_repository() BUG() a second time.
+	 *  - ->worktree_initialized makes set_git_work_tree() strcmp() against
+	 *    ->worktree, which FREE_AND_NULL'd above, so it segfaults.
+	 *
+	 * Upstream never notices either, because git processes set up one
+	 * repository and exit. gitdll re-points a long-lived process at a
+	 * different repository (see reset_git_env(), which clears and then
+	 * re-initializes), so it is the only caller that ever reaches a second
+	 * setup. ->worktree_initialized is where v2.55 moved the file-scope
+	 * git_work_tree_initialized that reset_setup() used to clear.
+	 */
+	repo->initialized = false;
+	repo->worktree_initialized = false;
 }
 
 int repo_read_index(struct repository *repo)
