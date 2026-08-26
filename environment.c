@@ -733,7 +733,14 @@ void reset_git_env(const LPCWSTR *env)
 	FREE_AND_NULL(comment_line_str_to_free);
 	auto_comment_line_char = 0;
 	is_bare_repository_cfg = -1;
-	if (the_repository && the_repository->objects)
+	/*
+	 * Test ->initialized, not ->objects: initialize_repository() sets the
+	 * flag but not the object database, which only appears later during
+	 * setup_git_directory(). A git_init() that never got as far as opening
+	 * an odb would otherwise skip the clear and then BUG() here on the
+	 * "repository initialized already" guard v2.55 added.
+	 */
+	if (the_repository && the_repository->initialized)
 		repo_clear(the_repository);
 	initialize_repository(the_repository);
 	FREE_AND_NULL(git_work_tree_cfg);

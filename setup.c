@@ -2957,8 +2957,19 @@ int init_db(struct repository *repo,
 
 void reset_setup(void)
 {
-	git_work_tree_initialized = 0;
-	inside_git_dir = -1;
-	inside_work_tree = -1;
-	work_tree_config_is_bogus = 0;
+	/*
+	 * This used to clear four file-scope caches so that a subsequent
+	 * setup_git_directory() would rediscover everything - gitdll re-points a
+	 * long-lived process at a different repository, which upstream git never
+	 * does.
+	 *
+	 * As of v2.55 those caches are gone: setup state lives in struct
+	 * repository, and is_inside_git_dir()/is_inside_work_tree() recompute per
+	 * call rather than memoising. So there is nothing left here to reset.
+	 *
+	 * The repository-switch teardown that does still matter lives in
+	 * reset_git_env(), which repo_clear()s and re-initialize_repository()s
+	 * the_repository. Kept as the marked place in case setup.c ever
+	 * reintroduces caching of its own.
+	 */
 }
